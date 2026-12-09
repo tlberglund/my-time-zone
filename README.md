@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# My Time Zone
 
-## Getting Started
+A tiny HTTP API that tells the caller what time zone they are in, based on
+their IP address.
 
-First, run the development server:
+Its purpose is to be easily parsable by an embedded system with limited string
+processing resources: no JSON, no headers to inspect, just three
+newline-terminated lines of plain text.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## API
+
+`GET /timezone`
+
+```
+America/Denver
+-420
+false
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. IANA time zone name
+2. Current offset from UTC, in minutes
+3. Whether daylight saving time is currently in effect (`true` or `false`)
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Errors return a non-200 status with a one-line plain-text message:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `503`: the time zone could not be determined (e.g. running locally)
+- `500`: the detected time zone was not recognized
 
-## Learn More
+## How it works
 
-To learn more about Next.js, take a look at the following resources:
+It is a Next.js app deployed on Vercel. Vercel geolocates each request and adds an
+`x-vercel-ip-timezone` header. The route handler in `app/timezone/route.js` reads
+that header and computes the offset and DST status with Luxon.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Development
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+npm install
+npm run dev
+curl -H 'x-vercel-ip-timezone: America/Denver' localhost:3000/timezone
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Locally there is no geolocation, so set the header yourself as shown above.
